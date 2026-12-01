@@ -1,0 +1,52 @@
+% STATUS: DRAFT METHODOLOGY — PENDING EMPIRICAL DNS BENCHMARK VALIDATION
+% This document describes intended methods, not completed benchmark results.
+% No DNS validation, production-grid timing, or mesh-independent Krylov scaling
+% is claimed here.
+
+\section{Methodology (Draft)}
+\label{sec:methodology}
+
+\subsection{Governing equations and semi-discrete formulation}
+We consider incompressible flow governed by
+\begin{align}
+  \partial_t \mathbf{u} + (\mathbf{u}\cdot\nabla)\mathbf{u}
+    &= -\nabla p + \nu\Delta\mathbf{u} + \mathbf{f},\\
+  \nabla\cdot\mathbf{u} &= 0,
+\end{align}
+where $p$ is kinematic pressure and $\nu$ is kinematic viscosity. A proposed
+semi-implicit Oseen step freezes the advecting velocity at the previous time
+level and solves a coupled velocity-pressure system. Grad-div stabilization
+and a frozen-timescale high-order filter are candidate additions; their
+stability, consistency, and impact on the target flows require numerical
+verification before quantitative claims are made.
+
+\subsection{Staggered discretization}
+Pressure is represented at cell centers and velocity components on the
+corresponding normal faces of a uniform MAC grid. Periodic directions use
+wrapped differences. In bounded $y$, the normal velocity has zero boundary
+values and tangential wall conditions are represented through ghost values.
+The implementation tests the discrete gradient-divergence adjoint identity
+for periodic and bounded $y$ configurations. Boundary-specific Laplacian
+conventions must be stated alongside each reported experiment.
+
+\subsection{Helmholtz component inverse}
+The implemented component inverse targets
+\[
+  \left(\Delta t^{-1}I + \nu(-\Delta_h)\right) v = r.
+\]
+Periodic $x,z$ directions are diagonalized with a real two-dimensional FFT.
+For periodic $y$, the discrete Fourier eigenvalues are used; for bounded $y$,
+independent tridiagonal systems are solved for each Fourier mode. The test
+suite applies the same discrete operator to the computed solution and checks
+recovery of the right-hand side. This component inverse is not, by itself, a
+verified coupled saddle-point or Oseen preconditioner.
+
+\subsection{Verification status and benchmark scope}
+The current tests cover discrete adjointness and direct Helmholtz inversion.
+Channel-flow cases at $Re_\tau=180,395,590$, forced isotropic turbulence
+(including \texttt{isotropic1024coarse}), and a temporal planar jet are
+potential validation targets only. They are not represented as completed
+simulations or measured results in this draft. Any future report of DNS
+profiles, spectra, solver iteration counts, or grid-scaling behavior must be
+supported by recorded runs and reproducible configuration data. No claim of
+mesh-independent convergence is made.
